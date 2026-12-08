@@ -1,0 +1,306 @@
+%======================================================================
+\section{Problem Formulation and System Model}\label{sec:system}
+%======================================================================
+\subsection{Problem Statement}
+Consider a residual classifier $f$ with a stem, $L$ residual blocks $F_1,\dots,F_L$ and a linear head. Block $l$ updates a feature map $\mathbf{h}_{l-1}\in\mathbb{R}^{H\times W\times C}$ through
+\begin{equation}
+\mathbf{h}_{l}=\mathbf{h}_{l-1}+g_l\,\big(\mathbf{s}_l\odot F_l(\mathbf{h}_{l-1};\,\mathbf{m}_l)\big),\label{eq:block}
+\end{equation}
+where $g_l\in\{0,1\}$ executes or skips the block, $\mathbf{m}_l\in\{0,1\}^{C}$ is a nested channel mask that keeps the first $\lfloor\omega_l C\rceil$ inner channels with $\omega_l\in\Omega=\{0.25,0.5,0.75,1\}$, and $\mathbf{s}_l\in\{0,1\}^{H\times W}$ selects the spatial positions at which the residual is evaluated. A static network uses $g_l{=}1$, $\omega_l{=}1$ and $\mathbf{s}_l{=}\mathbf{1}$ for every input. A dynamic network chooses the configuration $\theta(x)=\{g_l,\omega_l,\mathbf{s}_l\}_{l}$ per input, and a selective network may additionally return the reject symbol $\varnothing$.
+
+Three facts make the existing ways of choosing $\theta(x)$ unsafe once the test distribution departs from the training distribution. First, the softmax confidence that drives most exit and gating rules is overconfident on shifted inputs~\cite{guo2017calibration,meronen2024fixing}, so a corrupted image can be routed to the cheapest path. Mehra \emph{et~al.}~\cite{mehra2022understanding} measured this ``underthinking'' for multi-exit models on common corruptions. Second, a binary ``stop or continue'' decision cannot separate an input that needs more computation from an input that no amount of computation will fix; both receive the full budget, and the second still ends in an error. Third, the risk guarantees available for early exiting~\cite{jazbec2024fast,schuster2022confident} control the gap to the full model on exchangeable data; they do not say what the network should do with inputs on which the full model itself is wrong.
+
+\subsection{Research Gaps}
+From the literature reviewed in Section~\ref{sec:related} we isolate three gaps.
+\begin{enumerate}
+\item[G1)] \emph{Signal gap.} Joint depth, width and spatial gating has been studied~\cite{han2024latency,xia2022fully,meng2022adavit,li2021dynamic}, but the gates are conditioned on intermediate features or on confidence, not on an estimate of whether extra computation will change the outcome.
+\item[G2)] \emph{Decision gap.} Reliability-aware and risk-controlled early exiting~\cite{bajpai2025beyond,jazbec2024fast,meronen2024fixing} refine \emph{when to stop}; none of them assigns an explicit action to inputs whose error cannot be recovered, so these inputs consume the maximum budget.
+\item[G3)] \emph{Evaluation gap.} Dynamic networks are mostly evaluated on clean data. How the \emph{amount} of computation responds to corruption types never seen in training, and whether the risk guarantee survives that shift, is rarely reported.
+\end{enumerate}
+
+\subsection{System Model}
+Fig.~\ref{fig:sysmodel} shows the processing chain. The first $T$ blocks (the \emph{trunk}) always run. From the trunk output $\mathbf{h}_T$ and the raw input, a cue extractor builds three groups of maps: input quality $\mathbf{Q}(x)$, predictive uncertainty $\mathbf{U}(x)$ and feature drift $\mathbf{D}(x)$. A small probe $E_\phi$ maps the cues to a \emph{reliability field} consisting of a regime posterior $\boldsymbol{\pi}(x)$ and a spatial demand map $c(x,p)$. A policy $\Psi_\psi$ converts the field into the configuration $\theta(x)$ for blocks $T{+}1,\dots,L$, and a calibrated selection rule decides between answering and abstaining.
+
+\begin{figure}[t]
+\centering
+\begin{adjustbox}{max width=\textwidth}\begin{tikzpicture}[
+  node distance=4mm and 6mm, font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, minimum height=8mm, align=center, fill=#1},
+  box/.default=white, >=latex]
+\node[box=gray!10] (x) {input\\$x$};
+\node[box=blue!8, right=of x] (trunk) {stem + trunk\\blocks $1..T$};
+\node[box=orange!12, right=of trunk, yshift=9mm] (cue) {cue extractor\\$\mathbf{Q},\mathbf{U},\mathbf{D}$ (Eqs.~\eqref{eq:Q}--\eqref{eq:D})};
+\node[box=orange!22, right=of cue] (probe) {reliability probe $E_\phi$\\$\boldsymbol{\pi}(x)$, $c(x,p)$};
+\node[box=green!12, below=7mm of probe] (pol) {policy $\Psi_\psi$\\$g_l,\ \omega_l,\ \mathbf{s}_l$};
+\node[box=blue!8, right=of pol, xshift=2mm] (gated) {gated blocks\\$T{+}1..L$ (Eq.~\eqref{eq:block})};
+\node[box=gray!10, right=of gated] (head) {head\\$p(y|x)$};
+\node[box=red!10, right=of head] (sel) {selection rule\\$\kappa(x)\ge\hat\lambda$};
+\node[right=4mm of sel, align=left] (out) {$\hat y$ or $\varnothing$};
+\node[box=red!18] (abs) at (sel |- probe) {early abstention\\$\pi_{\mathrm u}(x)\ge\tfrac12$};
+\draw[->] (x) -- (trunk);
+\draw[->] (trunk) |- (cue);
+\draw[->] (x.north) |- ++(0,12mm) -| (cue.north);
+\draw[->] (cue) -- (probe);
+\draw[->] (probe) -- (pol);
+\draw[->] (trunk.south) |- ([yshift=-3mm]pol.south) -| ([xshift=-6mm]gated.south);
+\draw[->] (pol) -- (gated);
+\draw[->] (gated) -- (head);
+\draw[->] (head) -- (sel);
+\draw[->] (sel) -- (out);
+\draw[->, dashed] (probe.east) -- (abs.west);
+\draw[->, dashed] (abs.east) -| (out.north);
+\node[below=5mm of gated, font=\scriptsize, text=gray] {compute $\mathcal{C}(x;\theta)$, Eq.~\eqref{eq:cost}};
+\node[below=5mm of sel, xshift=3mm, font=\scriptsize, text=gray] {$\hat\lambda$ from Learn-then-Test, Eq.~\eqref{eq:ltt}};
+\end{tikzpicture}\end{adjustbox}
+\caption{System model (data-flow view). The trunk always runs; the reliability field decides how much of the remaining network to execute and whether to abstain before executing it. Dashed arrows: early-abstention path that skips the gated blocks}
+\label{fig:sysmodel}
+\end{figure}
+
+\paragraph*{Compute model} Let $\mathcal{A}_l=\mathbf{s}_l$ be the active output positions of block $l$ and $\tilde{\mathcal{A}}_l=\mathrm{dil}_{3\times 3}(\mathcal{A}_l)$ the positions the first $3{\times}3$ convolution must produce. The multiply-accumulate count of a sample is
+\begin{equation}
+\mathcal{C}(x;\theta)=\mathcal{C}_0+\sum_{l=T+1}^{L} g_l\,\big(9C\,\omega_l C\,|\tilde{\mathcal{A}}_l|+9\,\omega_l C\,C\,|\mathcal{A}_l|\big),\label{eq:cost}
+\end{equation}
+where $\mathcal{C}_0$ collects the stem, trunk, head, cue extractor and probe. Eq.~\eqref{eq:cost} is exact for our implementation, including the dilation overhead that is often omitted for spatially sparse convolutions~\cite{verelst2020dynamic}. Fig.~\ref{fig:costview} illustrates the accounting.
+
+\paragraph*{Outcome regimes} Fix two reference configurations: the minimal one $\theta_{\min}$ (trunk only) and the full one $\theta_{\max}$. For a labelled pair $(x,y)$ define the regime
+\begin{equation}
+r(x,y)=\begin{cases}
+\mathrm{e} & \text{if } f(x;\theta_{\min})=y,\\
+\mathrm{r} & \text{if } f(x;\theta_{\min})\neq y \text{ and } f(x;\theta_{\max})=y,\\
+\mathrm{u} & \text{if } f(x;\theta_{\max})\neq y,
+\end{cases}\label{eq:regime}
+\end{equation}
+i.e., \emph{easy}, \emph{recoverable} and \emph{unrecoverable}. The regime is a property of the input \emph{and} the network; it is observable on labelled data and unobservable at test time. The probe estimates $\boldsymbol{\pi}(x)=(\pi_{\mathrm e},\pi_{\mathrm r},\pi_{\mathrm u})$, the posterior over $r$.
+
+\paragraph*{Decision model} Let $\ell$ be the cost of an error, $a<\ell$ the cost of an abstention and $\gamma$ the price of one unit of normalised compute. Three actions are available after the trunk: answer cheaply ($\theta_{\min}$), compute fully ($\theta_{\max}$) or abstain. Their expected costs are
+\begin{align}
+J_{\min}(x)&=(\pi_{\mathrm r}+\pi_{\mathrm u})\,\ell+\gamma\,\bar{\mathcal{C}}_{\min},\label{eq:Jmin}\\
+J_{\max}(x)&=\pi_{\mathrm u}\,\ell+\gamma\,\bar{\mathcal{C}}_{\max},\label{eq:Jmax}\\
+J_{\varnothing}(x)&=a+\gamma\,\bar{\mathcal{C}}_{\min}.\label{eq:Jabs}
+\end{align}
+
+\noindent\textbf{Proposition 1 (three-way rule).} \emph{The action with least expected cost is: compute fully iff $\pi_{\mathrm r}\ell>\gamma(\bar{\mathcal{C}}_{\max}-\bar{\mathcal{C}}_{\min})$ and $\pi_{\mathrm u}\ell<a-\gamma(\bar{\mathcal{C}}_{\max}-\bar{\mathcal{C}}_{\min})$; abstain iff $(\pi_{\mathrm r}+\pi_{\mathrm u})\ell>a$ and $\pi_{\mathrm u}\ell\ge a-\gamma(\bar{\mathcal{C}}_{\max}-\bar{\mathcal{C}}_{\min})$; answer cheaply otherwise.}
+
+\noindent\emph{Proof.} Compare \eqref{eq:Jmin}--\eqref{eq:Jabs} pairwise: $J_{\max}<J_{\min}\Leftrightarrow \pi_{\mathrm r}\ell>\gamma\Delta\bar{\mathcal{C}}$; $J_{\max}<J_{\varnothing}\Leftrightarrow\pi_{\mathrm u}\ell<a-\gamma\Delta\bar{\mathcal{C}}$; $J_{\varnothing}<J_{\min}\Leftrightarrow(\pi_{\mathrm r}+\pi_{\mathrm u})\ell>a$. \hfill$\square$
+
+Two consequences guide the design. The decision to spend compute depends on $\pi_{\mathrm r}$, the probability that computation \emph{changes} the outcome, and not on the total error probability $1-\pi_{\mathrm e}$ that a confidence score approximates. And the abstain region is reached without paying $\bar{\mathcal{C}}_{\max}$. Fig.~\ref{fig:simplex} draws the three decision regions on the probability simplex. A confidence-driven gate sees only one coordinate of this simplex and therefore cannot reproduce the partition.
+
+\begin{figure}[t]
+\centering
+\begin{adjustbox}{max width=\textwidth}\begin{tikzpicture}[scale=3.2, font=\footnotesize]
+% vertices E (easy), R (recoverable), U (unrecoverable)
+\coordinate (E) at (0,0); \coordinate (R) at (1,0); \coordinate (U) at (0.5,0.866);
+% barycentric helper: point = pe*E + pr*R + pu*U
+% illustrative costs: l=1, a=0.75, gamma*DeltaC=0.4 (regions computed exactly from Prop. 1)
+\fill[blue!10] (E) -- (0.4,0) -- (0.575,0.303) -- (0.375,0.650) -- cycle; % cheap
+\fill[green!15] (0.4,0) -- (R) -- (0.825,0.303) -- (0.575,0.303) -- cycle; % full
+\fill[red!12] (0.575,0.303) -- (0.825,0.303) -- (U) -- (0.375,0.650) -- cycle; % abstain
+\draw[thick] (E) -- (R) -- (U) -- cycle;
+\draw[dashed] (0.4,0) -- (0.575,0.303) -- (0.825,0.303);
+\draw[dashed] (0.575,0.303) -- (0.375,0.650);
+\node[below left] at (E) {easy};
+\node[below right] at (R) {recoverable};
+\node[above] at (U) {unrecoverable};
+\node[align=center, font=\scriptsize] at (0.25,0.10) {answer\\cheaply};
+\node[align=center, font=\scriptsize] at (0.72,0.10) {full\\compute};
+\node at (0.58,0.50) {abstain};
+\end{tikzpicture}\end{adjustbox}
+\caption{Decision view of the system model: Bayes-optimal actions of Proposition~1 on the regime simplex $\boldsymbol\pi(x)$ for $\ell=1$, $a=0.75$, $\gamma\Delta\bar{\mathcal{C}}=0.4$. Moving from \emph{easy} towards \emph{unrecoverable}, the optimal compute first rises and then collapses to the trunk; no monotone function of a single confidence score produces this pattern}
+\label{fig:simplex}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{adjustbox}{max width=\textwidth}\begin{tikzpicture}[scale=0.24, font=\scriptsize]
+\foreach \i in {0,...,11} \foreach \j in {0,...,11} \draw[gray!40] (\i,\j) rectangle ++(1,1);
+% dilated region (needed by conv1)
+\foreach \i/\j in {3/5,3/6,3/7,3/8,4/5,4/8,5/5,5/8,6/4,6/5,6/8,7/4,7/6,7/7,7/8,8/4,8/5,8/6} \fill[orange!35] (\i,\j) rectangle ++(1,1);
+% active positions
+\foreach \i/\j in {4/6,5/6,6/6,4/7,5/7,6/7,7/5} \fill[blue!60] (\i,\j) rectangle ++(1,1);
+\draw (0,0) rectangle (12,12);
+\node[align=left, anchor=west] at (13,9) {\textcolor{blue!70}{$\blacksquare$} $\mathcal{A}_l$: residual evaluated};
+\node[align=left, anchor=west] at (13,7) {\textcolor{orange!70}{$\blacksquare$} $\tilde{\mathcal{A}}_l\setminus\mathcal{A}_l$: extra rows};
+\node[align=left, anchor=west] at (13,5.2) {\phantom{$\blacksquare$} for the first $3{\times}3$ conv};
+\node[align=left, anchor=west] at (13,2.8) {width: first $\omega_l C$ channels};
+\node[align=left, anchor=west] at (13,1.0) {of $F_l$ (nested masks)};
+\end{tikzpicture}\end{adjustbox}
+\caption{Spatial and channel view of one gated block (Eq.~\eqref{eq:cost}). Only rows of $\mathcal{A}_l$ (blue) enter the second convolution; the first convolution must also produce the dilated ring (orange)}
+\label{fig:costview}
+\end{figure}
+
+\subsection{Learning Objective}
+With a supernet trained once (Section~\ref{sec:training}), the probe and the policy solve
+\begin{multline}
+\min_{\phi,\psi}\ \mathbb{E}_{(x,y)}\Big[\mathcal{L}_{\mathrm{CE}}\big(f(x;\theta_\psi(x)),y\big)+\beta\,\frac{\mathcal{C}(x;\theta_\psi(x))-\mathcal{C}_0}{\mathcal{C}_{\max}-\mathcal{C}_0}\Big]\\
++\eta\,\mathbb{E}\big[\mathcal{L}_{\mathrm{CE}}(\boldsymbol{\pi}_\phi(x),r(x,y))\big],\label{eq:objective}
+\end{multline}
+and, separately, a threshold $\hat\lambda$ is calibrated so that the selective risk
+\begin{equation}
+R(\lambda)=\Pr\big(f(x)\neq y\ \big|\ \kappa(x)\ge\lambda\big)\label{eq:selrisk}
+\end{equation}
+satisfies $\Pr\big(R(\hat\lambda)>\alpha\big)\le\delta$ for user-chosen $(\alpha,\delta)$. $\beta$ is the compute price of~\eqref{eq:Jmin}--\eqref{eq:Jabs} expressed per unit of normalised compute, and $\kappa$ is the selection score defined in~\eqref{eq:kappa}.
+
+\begin{table}[t]
+\caption{Notation}\label{tab:notation}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$x,\ y$ & input image, class label\\
+$L,\ T$ & number of residual blocks, trunk length ($T{=}2$)\\
+$\mathbf{h}_l$ & feature map after block $l$ ($H{\times}W{\times}C$)\\
+$g_l,\ \omega_l,\ \mathbf{s}_l$ & depth gate, width fraction, spatial mask of block $l$\\
+$\theta(x)$ & per-input configuration $\{g_l,\omega_l,\mathbf{s}_l\}$\\
+$\mathcal{C}(x;\theta)$ & multiply-accumulates executed for $x$, Eq.~\eqref{eq:cost}\\
+$\mathcal{A}_l,\ \tilde{\mathcal{A}}_l$ & active positions and their $3{\times}3$ dilation\\
+$r(x,y)$ & outcome regime: easy, recoverable, unrecoverable\\
+$\boldsymbol{\pi}(x)$ & regime posterior $(\pi_{\mathrm e},\pi_{\mathrm r},\pi_{\mathrm u})$ from the probe\\
+$c(x,p)$ & spatial compute-demand logit at position $p$\\
+$\mathbf{Q},\mathbf{U},\mathbf{D}$ & quality, uncertainty and drift cue maps\\
+$E_\phi,\ \Psi_\psi$ & reliability probe, gating policy\\
+$\tau$ & Gumbel / concrete temperature\\
+$\beta,\ \eta$ & compute price, probe-loss weight\\
+$\kappa(x)$ & selection score, Eq.~\eqref{eq:kappa}\\
+$\alpha,\ \delta$ & target selective risk, failure probability\\
+$\hat\lambda$ & calibrated selection threshold\\
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+%======================================================================
+\section{Proposed Method: Reliability Field Guided Inference}\label{sec:method}
+%======================================================================
+We call the method RAIN (Reliability-Aware Inference with abstentioN). It has four parts: cue extraction, the reliability probe, reliability-conditioned gating, and risk-controlled selection.
+
+\subsection{Preprocessing, Segmentation and Input Representation}
+Images are scaled to $[0,1]$. No denoising or test-time adaptation is applied, because the point of the method is to \emph{decide} how to treat a degraded input, not to repair it. The image is segmented into a regular $12{\times}12$ grid of $2{\times}2$ cells that matches the resolution of $\mathbf{h}_T$; every cue is a map on this grid, so the probe sees a spatially aligned, eight-channel representation.
+
+\paragraph*{Quality cues} With $\mathrm{med}_3$ the $3{\times}3$ median filter, $\nabla$ the image gradient and $\mu_4(\cdot)$ a $4{\times}4$ box average,
+\begin{equation}
+\mathbf{Q}(x)=\mathrm{pool}_{2}\Big[\mu_4|x-\mathrm{med}_3x|,\ \mu_4\|\nabla x\|,\ \sqrt{\mu_4x^2-(\mu_4x)^2},\ \mu_4x\Big],\label{eq:Q}
+\end{equation}
+which are local estimates of impulsive noise, edge energy (blur lowers it), contrast and brightness. They contain no learned parameters, so they cannot overfit the corruption types seen in training.
+
+\paragraph*{Uncertainty cues} Let $W_T,b_T$ be the auxiliary classifier attached after the trunk. Applied per position, it gives $p_T(\cdot\,|\,x,p)=\mathrm{softmax}(W_T^\top\mathbf{h}_T(p)+b_T)$; applied to the pooled feature, it gives $p_T(\cdot\,|\,x)$. With $\mathcal{H}$ the entropy normalised by $\log K$,
+\begin{equation}
+\mathbf{U}(x)=\Big[\mathcal{H}\big(p_T(\cdot|x,p)\big),\ \mathcal{H}\big(p_T(\cdot|x)\big),\ \max_k p_T(k|x)\Big].\label{eq:U}
+\end{equation}
+
+\paragraph*{Drift cue} With per-channel mean $\boldsymbol\mu$ and variance $\boldsymbol\sigma^2$ of $\mathbf{h}_T$ on clean training data,
+\begin{equation}
+\mathbf{D}(x)(p)=\log\Big(1+\tfrac{1}{C}\textstyle\sum_{k}\big(h_{T,k}(p)-\mu_k\big)^2/\sigma_k^2\Big),\label{eq:D}
+\end{equation}
+a diagonal Mahalanobis distance~\cite{lee2018simple,mukhoti2023deep} evaluated per position.
+
+\subsection{Reliability Probe}
+The probe $E_\phi$ is two $3{\times}3$ convolutions with 12 channels and ReLU on the concatenated cues, followed by two heads:
+\begin{align}
+\mathbf{z}&=E_\phi\big([\mathbf{Q},\mathbf{U},\mathbf{D}]\big),\label{eq:probe}\\
+\boldsymbol{\pi}(x)&=\mathrm{softmax}\big(W_\pi^\top\,\mathrm{GAP}(\mathbf{z})+b_\pi\big),\qquad c(x,p)=w_c^\top\mathbf{z}(p)+b_c.\label{eq:heads}
+\end{align}
+The regime head is supervised with the labels of Eq.~\eqref{eq:regime}, computed once on a held-out policy split with the frozen supernet. The demand map $c$ receives no direct supervision; it is shaped by the task and compute terms of~\eqref{eq:objective}.
+
+\subsection{Family-Invariant Regime Learning}\label{sec:fir}
+A regime head trained only on the degradations that happen to occur in its training data learns which \emph{families} of inputs are hopeless, not what makes an input hopeless. In our first experiments this was exactly the failure mode: early abstention fired on heavy Gaussian noise, the family it had seen, and on nothing else. We therefore separate the data that trains the \emph{classifier} from the data that trains the \emph{decision}, and we make the decision learner see many degradation mechanisms while penalising any dependence on which mechanism produced an input.
+
+\paragraph*{Procedural degradation generator} The policy split is rendered through a generator $\mathcal{G}$ that composes one or two operators drawn from five families $\mathcal{F}=\{$random linear filters (anisotropic, motion and sharpening kernels), non-Gaussian noise processes (uniform, multiplicative speckle, Poisson), smooth elastic warps, amplitude quantisation with optional dither, spatially varying illumination fields$\}$, each with randomly drawn parameters. A quarter of the samples are left clean and a quarter receive the two corruption types used to train the backbone. By construction $\mathcal{G}$ contains no global contrast scaling, no constant occluding patch, no impulse noise and no spatial resampling, so the four test-time corruption families remain unseen by every learned component, including the decision learner.
+
+\paragraph*{Invariance objective} Let $\mathcal{B}_f$ be the samples of a mini-batch produced by family $f$ (clean and seen-corruption samples form two further groups), and let
+\[
+\ell_f(\phi)=\frac{1}{|\mathcal{B}_f|}\sum_{i\in\mathcal{B}_f}\mathcal{L}_{\mathrm{CE}}\big(\boldsymbol\pi_\phi(x_i),r(x_i,y_i)\big)
+\]
+be the regime loss on that group. The probe is trained with
+\begin{equation}
+\mathcal{L}_{\mathrm{reg}}(\phi)=\frac{1}{|F_b|}\sum_{f\in F_b}\ell_f(\phi)\;+\;\xi\,\mathrm{Var}_{f\in F_b}\big[\ell_f(\phi)\big],\label{eq:vrex}
+\end{equation}
+where $F_b$ is the set of groups with at least four samples in the batch and $\xi=1$. Treating degradation families as source domains makes this a multi-source domain-generalisation problem~\cite{abinaya2026msdg} posed for the decision learner. The variance term, in the spirit of risk extrapolation, prefers cue-to-regime mappings whose error is the same for every degradation mechanism, which is the property needed for a mechanism that has never been seen. Eq.~\eqref{eq:vrex} replaces the last term of~\eqref{eq:objective}; the classifier and the supernet are unchanged.
+
+\subsection{Reliability-Conditioned Depth, Width and Spatial Gating}
+The policy is a two-layer perceptron (32 hidden units) whose \emph{only} input is $\boldsymbol\pi(x)$. It emits depth logits $a_l$ and width logits $\mathbf{b}_l\in\mathbb{R}^{|\Omega|}$ for all gated blocks at once, so the whole plan is fixed right after the trunk. During training,
+\begin{align}
+g_l&=\sigma\big((a_l+\log u-\log(1-u))/\tau\big),\quad u\sim\mathcal{U}(0,1),\label{eq:gate}\\
+\boldsymbol\rho_l&=\mathrm{softmax}\big((\mathbf{b}_l+\mathbf{e})/\tau\big),\quad e_k\sim\mathrm{Gumbel}(0,1),\label{eq:width}\\
+\mathbf{m}_l&=\textstyle\sum_{k}\rho_{l,k}\,\mathbb{1}\big[\,j<\omega_k C\,\big]_{j=1}^{C},\label{eq:mask}\\
+s_l(p)&=\sigma\big((\alpha_l\,c(x,p)+\beta_l+\log u_p-\log(1-u_p))/\tau\big),\label{eq:spatial}
+\end{align}
+using the binary-concrete and Gumbel-softmax relaxations~\cite{jang2017categorical}. At inference the noise is removed and the gates are hardened: $g_l=\mathbb{1}[a_l>0]$, $\omega_l=\omega_{\arg\max\mathbf{b}_l}$, $s_l(p)=\mathbb{1}[\alpha_lc(x,p)+\beta_l>0]$. Nested masks~\eqref{eq:mask} make a narrow block a prefix of a wide one, so the hard choice can be executed by slicing weights. The differentiable compute proxy used in~\eqref{eq:objective} is
+\begin{equation}
+\hat{\mathcal{C}}(x)=\frac{1}{L-T}\sum_{l=T+1}^{L} g_l\,\Big(\textstyle\sum_k\rho_{l,k}\,\omega_k\Big)\,\frac{1}{HW}\sum_p s_l(p),\label{eq:proxy}
+\end{equation}
+to which we add $-0.01\,\mathbb{E}[\mathcal{H}_b(g_l)]$, a small binary-entropy term that pushes depth gates away from $0.5$.
+
+\subsection{Risk-Controlled Selective Prediction}
+The selection score couples the classifier with the regime posterior,
+\begin{equation}
+\kappa(x)=\begin{cases}\big(1-\pi_{\mathrm u}(x)\big)\max_k p(k|x) & \pi_{\mathrm u}(x)<\tfrac12,\\ -1 & \text{otherwise (early abstention)}.\end{cases}\label{eq:kappa}
+\end{equation}
+Inputs with $\pi_{\mathrm u}\ge\tfrac12$ are rejected right after the trunk, so they never pay for blocks $T{+}1..L$. For the remaining inputs, $\hat\lambda$ is chosen on a labelled calibration set $\{(x_i,y_i)\}_{i=1}^{n}$ by Learn-then-Test~\cite{angelopoulos2025learn}. The candidate thresholds form a \emph{fixed} grid $\Lambda=\{0,0.01,\dots,1\}$ chosen before any data are seen, $m=|\Lambda|=101$. For $\lambda_j\in\Lambda$ let $n_j=|\{i:\kappa(x_i)\ge\lambda_j\}|$ and $e_j$ the number of errors among them. The null hypothesis $H_j:R(\lambda_j)>\alpha$ is rejected when the binomial tail
+\begin{equation}
+p_j=\Pr\big(\mathrm{Bin}(n_j,\alpha)\le e_j\big)\le\delta/m,\label{eq:pval}
+\end{equation}
+and the threshold with the largest coverage among the rejected ones is returned,
+\begin{equation}
+\hat\lambda=\min\{\lambda_j\in\Lambda:\ p_j\le\delta/m\},\label{eq:ltt}
+\end{equation}
+with $\hat\lambda=\infty$ (abstain on everything) when no hypothesis is rejected.
+
+\noindent\textbf{Proposition 2.} \emph{If calibration and test pairs are exchangeable, then $\Pr\big(R(\hat\lambda)>\alpha\big)\le\delta$.}
+
+\noindent\emph{Proof sketch.} For a fixed $\lambda_j$, the selected calibration errors are binomial with parameter $R(\lambda_j)$ given $n_j$, so~\eqref{eq:pval} without the factor $1/m$ is a valid p-value for $H_j$. The Bonferroni correction controls the family-wise error rate over the data-independent grid at $\delta$~\cite{angelopoulos2025learn}; on the complementary event every rejected $\lambda_j$, and hence $\hat\lambda$, satisfies $R(\lambda_j)\le\alpha$. The early-abstention rule in~\eqref{eq:kappa} is a fixed function of $x$ and does not affect the argument. \hfill$\square$
+
+We note one pitfall that we hit during development. Building the grid from quantiles of the calibration scores and testing it with a fixed sequence that starts at the strictest threshold made the first hypotheses rest on a handful of samples. A single early error then stopped the sequence, and the data-dependent grid voided the guarantee: in our runs this produced violation rates above $\delta$ for the static model. The fixed grid with Bonferroni control removes both problems.
+
+\subsection{Reliability-Stratified Risk Control}\label{sec:strat}
+A single threshold calibrated on the pooled calibration set controls the \emph{average} selective risk. Under shift the test distribution concentrates on degraded inputs, where the conditional risk at that threshold is much higher than the average, so the bound fails. We therefore certify one threshold per \emph{reliability stratum}. Let $\bar{D}(x)=\frac{1}{HW}\sum_p\mathbf{D}(x)(p)$ be the image-level drift of Eq.~\eqref{eq:D}, and let $c_1<c_2$ be its tertiles on the policy split, which is disjoint from the calibration split. The strata are $\mathcal{S}_1=\{\bar D\le c_1\}$, $\mathcal{S}_2=\{c_1<\bar D\le c_2\}$ and $\mathcal{S}_3=\{\bar D>c_2\}$. For each stratum $g$ and each grid point the test of~\eqref{eq:pval} is run on the calibration samples that fall in $\mathcal{S}_g$, at level $\delta/(3m)$, giving
+\begin{equation}
+\hat\lambda_g=\min\Big\{\lambda_j\in\Lambda:\ \Pr\big(\mathrm{Bin}(n_{gj},\alpha)\le e_{gj}\big)\le\tfrac{\delta}{3m}\Big\},\qquad g=1,2,3,\label{eq:strat}
+\end{equation}
+and a test input in stratum $g$ is accepted when $\kappa(x)\ge\hat\lambda_g$.
+
+\noindent\textbf{Proposition 3 (stratum-wise risk control).} \emph{If, within every stratum, calibration and test pairs are exchangeable, then with probability at least $1-\delta$, simultaneously for $g=1,2,3$, $\Pr\big(f(x)\neq y\mid \kappa(x)\ge\hat\lambda_g,\,x\in\mathcal{S}_g\big)\le\alpha$, and the overall selective risk is at most $\alpha$ for every mixture of the strata.}
+
+\noindent\emph{Proof sketch.} The strata are fixed before calibration, so within a stratum the argument of Proposition~2 applies unchanged. A union bound over the $3m$ hypotheses gives simultaneous control. The overall selective risk is a convex combination of stratum risks, each at most $\alpha$, whatever the mixing weights. \hfill$\square$
+
+The last statement is what matters under shift. Proposition~2 requires the \emph{whole} test distribution to match calibration. Proposition~3 asks only that degraded test inputs resemble degraded calibration inputs \emph{within their drift stratum}, while the proportions of the strata may change arbitrarily. Covariate shift that moves mass between strata, which is what a corruption does, is therefore covered. Shift that changes the risk \emph{within} a stratum is not, and Section~\ref{sec:results} measures how often that happens.
+
+The guarantee is conditional on exchangeability. It is \emph{not} claimed under shift; Section~\ref{sec:results} measures how far it degrades.
+
+\subsection{Training Procedure}\label{sec:training}
+Training has two stages (Algorithm~\ref{alg:train}). Stage~1 trains a \emph{supernet}: in every mini-batch half of the samples use the full configuration and the other half a random one (keep probability per sample drawn from $\mathcal{U}(0,1)$, random widths, and random block-structured spatial masks for half of them). Auxiliary heads after blocks $2,4,6$ receive half weight. Stage~2 freezes the supernet, computes the regime labels~\eqref{eq:regime} on the policy split, and trains $\phi,\psi$ (and $\alpha_l,\beta_l$) with~\eqref{eq:objective}. Because every compared policy is trained on the same frozen supernet, the comparisons in Section~\ref{sec:results} isolate the conditioning signal from backbone quality.
+
+\begin{algorithm}[t]
+\caption{RAIN training}\label{alg:train}
+\begin{algorithmic}[1]
+\Require splits $\mathcal{D}_A$ (backbone), $\mathcal{D}_B$ (policy), $\mathcal{D}_C$ (calibration); price $\beta$; risk $(\alpha,\delta)$
+\State Train supernet on $\mathcal{D}_A$ with half-full / half-random configurations
+\State Estimate $\boldsymbol\mu,\boldsymbol\sigma^2$ of $\mathbf{h}_T$ on clean $\mathcal{D}_A$
+\State For $(x,y)\in\mathcal{D}_B$: run $\theta_{\min},\theta_{\max}$; assign $r(x,y)$ by~\eqref{eq:regime}
+\For{epoch $=1..E$} \Comment{$\tau$ annealed $1\to0.2$}
+  \State cues $\leftarrow$~\eqref{eq:Q}--\eqref{eq:D}; $\boldsymbol\pi,c\leftarrow$~\eqref{eq:probe}--\eqref{eq:heads}
+  \State sample $g_l,\boldsymbol\rho_l,s_l$ by~\eqref{eq:gate}--\eqref{eq:spatial}; run blocks $T{+}1..L$
+  \State update $\phi,\psi$ on~\eqref{eq:objective} with proxy~\eqref{eq:proxy}
+\EndFor
+\State $\hat\lambda\leftarrow$ Learn-then-Test (fixed grid, Bonferroni) on $\mathcal{D}_C$,~\eqref{eq:pval}--\eqref{eq:ltt}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[t]
+\caption{RAIN inference for one input}\label{alg:infer}
+\begin{algorithmic}[1]
+\Require $x$, frozen networks, $\hat\lambda$
+\State $\mathbf{h}\leftarrow$ stem and trunk blocks $1..T$
+\State compute $\mathbf{Q},\mathbf{U},\mathbf{D}$; $(\boldsymbol\pi,c)\leftarrow E_\phi$
+\If{$\pi_{\mathrm u}\ge\tfrac12$} \Return $\varnothing$ \Comment{early abstention}
+\EndIf
+\State $(g_l,\omega_l,\mathbf{s}_l)_{l>T}\leftarrow$ hardened $\Psi_\psi(\boldsymbol\pi)$ and $c$
+\For{$l=T{+}1..L$ with $g_l=1$}
+  \State $\mathbf{h}\leftarrow\mathbf{h}+\mathbf{s}_l\odot F_l(\mathbf{h};\omega_l)$ on rows $\tilde{\mathcal{A}}_l,\mathcal{A}_l$ only
+\EndFor
+\State $p\leftarrow$ head$(\mathbf{h})$; \Return $\arg\max p$ if $\kappa(x)\ge\hat\lambda$ else $\varnothing$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Complexity}
+The cue extractor costs $O(HW(C K+C))$ multiply-accumulates (per-position auxiliary head and drift) plus $O(HW)$ image statistics; the probe costs $9HW(8\cdot12+12\cdot12)$. For the testbed configuration this totals \CUEPROBE~MACs, \CUEPROBEPCT\% of the full network. The policy perceptron is negligible.

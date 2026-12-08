@@ -1,0 +1,208 @@
+%======================================================================
+\section{Quantitative Results}\label{sec:results}
+%======================================================================
+We report two protocols. Under \emph{P1} the policy split contains only the two corruption types used to train the backbone; this isolates the gating mechanism (Sections~\ref{sec:res-acc}--\ref{sec:res-abl}, \ref{sec:res-ood} and \ref{sec:res-lat}). Under \emph{P2} the policy and calibration splits come from the procedural generator of Section~\ref{sec:fir}; this tests the decision learner and the risk control (Sections~\ref{sec:res-abst} and \ref{sec:res-risk}). Both protocols share the frozen supernets and byte-identical test sets. Unless stated otherwise, gated methods use the same compute price $\beta{=}1$, numbers are means over three seeds, and ``paired'' differences are computed seed by seed (mean, with the range over seeds in brackets). With three seeds we avoid significance language; a difference whose range excludes zero is called consistent.
+
+\subsection{Accuracy versus Computation}\label{sec:res-acc}
+Table~\ref{tab:main} and Fig.~\ref{fig:pareto} summarise the trade-off. At $\beta{=}1$, RAIN reaches 92.0\% clean accuracy while executing 36.4\% of the full network's MACs, a figure that already includes the 3.1\% spent on cues and probe. On the same frozen supernet and with the same price, the confidence-gated policy reaches 87.3\% at 34.9\% and the feature-gated policy 89.8\% at 32.0\%. Paired, RAIN is ahead of confidence gating by $+4.67$ points $[+3.70,+5.45]$ and of feature gating by $+2.23$ $[+1.30,+2.75]$ on clean data, and by $+3.92$ $[+3.43,+4.26]$ and $+1.85$ $[+1.28,+2.50]$ on the unseen corruptions. Across prices, the RAIN curve lies above both gated baselines (Fig.~\ref{fig:pareto}).
+
+Early exiting is a stronger baseline than either gated policy. At $t{=}0.8$ it matches RAIN on clean data (paired $+0.20$ for RAIN, range $[-0.45,+0.60]$) with 40.3\% of the MACs, and it is better on unseen corruptions (paired $-0.91$ for RAIN, $[-1.16,-0.74]$). It buys that robustness with computation: on unseen corruptions it executes 63.6\% of the network, against 37.4\% for RAIN. At matched computation the ordering reverses. Early exiting with $t{=}0.5$ executes 44.1\% of the MACs on unseen corruptions, close to RAIN at $\beta{=}0.5$ (40.9\%), and RAIN is ahead in every seed: $+4.62$ points on unseen corruptions (range $[+4.27,+4.92]$) and $+6.70$ points on clean data, while using 3.2 points less computation. Conversely, early exit needs $t{=}0.8$ and 63.6\% of the MACs to reach RAIN's unseen accuracy at $\beta{=}0.5$ (paired difference $+0.22$ for RAIN, range $[-0.31,+0.62]$), which is 22.7 points more computation. Early exiting is therefore more robust only in the sense that it spends more; on the accuracy--computation plane under shift, RAIN dominates it. All dynamic methods stay below the static network; RAIN loses 2.9 points on clean data and 6.8 on unseen corruptions relative to the standalone model, of which 1.6 and 4.5 points are already lost by training the backbone as a supernet (row 2).
+
+\begin{table}[t]
+\caption{Main results on CD-24 (three seeds, mean$\pm$std). MACs are percentages of the full network and include all overheads. Seen: Gaussian noise and blur (used in training augmentation). Unseen: contrast, occlusion, impulse noise, pixelation. Corruption results average severities 1, 3 and 5. Gated methods use $\beta{=}1$ unless noted}\label{tab:main}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & Clean acc.\ (\%) & Clean MACs (\%) & ECE (\%) & Seen-corr.\ acc.\ (\%) & Unseen-corr.\ acc.\ (\%) & Unseen MACs (\%)\\
+\midrule
+\TabMain
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/pareto.pdf}
+\caption{Accuracy against executed computation on (a) the clean test set and (b) unseen corruptions. Gated methods: $\beta\in\{0.5,1,2,4\}$; early exit: $t\in\{0.5,\dots,0.99\}$; squares: fixed sub-networks of the supernet. Error bars: standard deviation over three seeds. Dotted line: standalone static network}
+\label{fig:pareto}
+\end{figure}
+
+\subsection{How Computation Responds to Corruption}\label{sec:res-resp}
+Table~\ref{tab:resp} and Fig.~\ref{fig:resp} report the ratio of mean MACs on severity-5 corruptions to mean MACs on clean data. The outline that motivated this study expected confidence-driven methods to \emph{reduce} computation on corrupted inputs. In this testbed the opposite happened for early exiting: because corrupted inputs lower the exit confidence, early exit executes 1.8--2.1 times more computation under noise, blur, contrast and pixelation. Learned gates trained with a compute price respond much less: both baselines stay within 0.93--1.08. RAIN raises computation under occlusion ($1.20{\times}$), blur and pixelation, but lowers it under contrast reduction ($0.78{\times}$), an unseen corruption whose quality cues it reads as ``easy''. Within clean data, the probe and the plan agree: the Spearman correlation between $\pi_{\mathrm e}(x)$ and executed MACs is $-0.87\pm0.01$ (Fig.~\ref{fig:relcomp}).
+
+\begin{table}[t]
+\caption{Compute response: MACs on severity-5 corrupted inputs divided by MACs on clean inputs (three-seed mean). * marks corruption types seen in training}\label{tab:resp}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & noise* & blur* & contrast & occl. & impulse & pixel.\\
+\midrule
+\TabResp
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/compute_response.pdf}
+\caption{Compute response per corruption type at severity 5 (mean$\pm$std over three seeds). Values above 1 mean more computation on corrupted than on clean inputs}
+\label{fig:resp}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/rel_vs_compute.pdf}
+\caption{Predicted reliability $\pi_{\mathrm e}(x)$ against executed MACs for RAIN (seed 0, 600 samples per set)}
+\label{fig:relcomp}
+\end{figure}
+
+\subsection{Ablation and Spatial Allocation}\label{sec:res-abl}
+Table~\ref{tab:abl} removes one component at a time at $\beta{=}1$. The largest effect comes from spatial gating: without it, clean accuracy drops by 5.0 points at almost the same MACs, because the budget must then be met by skipping whole blocks. RAIN places 94.7\% of its executed spatial positions inside the digit's bounding box, which covers 29.4\% of the canvas; the feature-gated policy places $56.9\pm31.3$\% there, and in one seed its masks did not localise at all. Fig.~\ref{fig:spatial} shows typical masks.
+
+The other ablations are small at this scale and we report them as such. Removing the uncertainty cues lowers accuracy in every seed ($\Delta=-0.55$ clean, $-0.70$ unseen). Dropping regime supervision ($\eta{=}0$) gives $\Delta=-0.50$ clean, with one seed slightly positive, and a consistent $-0.25$ unseen. Removing quality or drift cues, depth gating or width gating, or replacing the three-regime target by the outline's regression target $e^{-\mathcal{L}/\tau}$, changes accuracy by less than the seed-to-seed range. The gain over the gated baselines therefore comes mostly from feeding gates with cue maps through the probe, and above all from the spatial demand map; the three-regime supervision contributes modestly.
+
+\begin{table}[t]
+\caption{Ablation at $\beta{=}1$. $\Delta$: paired change relative to full RAIN (mean, [min, max] over seeds). FG share: percentage of executed spatial positions inside the digit's bounding box (area 29.4\%)}\label{tab:abl}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Variant & Clean acc.\ (\%) & MACs (\%) & $\Delta$ clean & Unseen acc.\ (\%) & $\Delta$ unseen & FG share (\%)\\
+\midrule
+\TabAbl
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/spatial.pdf}
+\caption{Clean test inputs (top) and the fraction of gated blocks that execute each position under RAIN (bottom, seed 0)}
+\label{fig:spatial}
+\end{figure}
+
+\subsection{Generalising Early Abstention to Unseen Degradation Families (Protocol P2)}\label{sec:res-abst}
+Under Protocol P1 the regime head learned only from the two corruption types in its training data, and early abstention fired almost exclusively on heavy Gaussian noise: on the four unseen corruption types at severity 5 it rejected 0.8\% of inputs (Table~\ref{tab:abst}, first row). Under Protocol P2 the same supernet, the same test sets and the same policy architecture are used; only the policy split changes to the output of the procedural generator of Section~\ref{sec:fir}, and the regime head is trained with the invariance objective~\eqref{eq:vrex}.
+
+RAIN-2 rejects 20.8\% of unseen-corruption inputs at severity 5, an increase over P1 in every seed ($+11.0$, $+21.4$ and $+27.5$ points), while it still rejects none of the clean test images. Most of the gain comes from contrast reduction (68.7\%), a family the generator does not contain; pixelation rises to 10.4\%. The rejections are well aimed: among unseen-corruption inputs that RAIN-2 rejects after the trunk, the full network would have answered wrongly in 89.4\% of cases (three-seed mean, std 3.6), against a base error rate of 43.1\% on the same sets. Near-OOD clutter images, which contain no digit, are now rejected in 53.5\% of cases, against 0\% under P1. Two limits remain and we state them plainly. Occlusion is never rejected, because a uniform patch leaves the quality and drift cues of the remaining image intact. Far-OOD shapes are rejected in only 3.7\% of cases.
+
+Separating the two ingredients shows that the generator does most of the work. Without the invariance penalty the generator alone raises unseen abstention to 14.2\%; adding the penalty raises the mean to 20.8\% and roughly halves the spread across seeds (std 7.8 against 12.9 points). The paired per-seed effect of the penalty, however, is not consistent ($+27.5$, $-2.5$, $-5.2$ points), so we claim a reduction in variance, not a reliable gain in level.
+
+\begin{table}[t]
+\caption{Early abstention rate (\%, share of inputs rejected after the trunk) at severity 5, mean over three seeds. * marks the two corruption types used to train the backbone; the next four are unseen by every learned component. ``Unseen'' averages those four. Clutter: near-OOD images without a digit; shapes: far-OOD images}\label{tab:abst}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Regime-head training & Clean & Noise* & Blur* & Contrast & Occlusion & Impulse & Pixelate & Unseen & Clutter & Shapes\\
+\midrule
+\TabAbst
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/abstention_generalisation.pdf}
+\caption{Early abstention rate at severity 5 under the three regime-head training regimes. Bars: mean over three seeds; dots: individual seeds (2{,}000 test images per set and seed; 1{,}000 for the OOD sets). Asterisks mark the two corruptions seen in backbone training. Shaded: corruption families unseen by every learned component}
+\label{fig:abst}
+\end{figure}
+
+Retraining the decision learner on generator data does not cost accuracy or computation (Table~\ref{tab:p2}). RAIN-2 reaches 91.8\% clean accuracy with 35.3\% of the MACs, statistically indistinguishable from RAIN without the invariance term. Its paired advantage over the gated baselines, now also trained on generator data, holds in every seed: $+4.03$ points clean and $+4.19$ unseen over confidence gating, $+2.57$ and $+2.01$ over feature gating. Spatial gating remains the largest single component ($+3.58$ clean).
+
+\begin{table}[t]
+\caption{Accuracy and computation under Protocol P2 (policies trained on the procedural-generator split; $\beta{=}1$; three seeds). $\Delta$: paired advantage of RAIN-2 (mean, [min, max] over seeds)}\label{tab:p2}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & Clean acc.\ (\%) & Clean MACs (\%) & Unseen acc.\ (\%) & Unseen MACs (\%) & $\Delta$ clean & $\Delta$ unseen\\
+\midrule
+\TabPtwo
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\subsection{Risk Control: Global versus Reliability-Stratified (Protocol P2)}\label{sec:res-risk}
+Table~\ref{tab:strat} and Fig.~\ref{fig:strat} compare one global Learn-then-Test threshold with the stratum-wise thresholds of Proposition~3, at $\alpha{=}0.05$ and $\delta{=}0.1$. On exchangeable data both procedures are valid for every method: violation rates over 600 random calibration/test splits are at most 1.3\%, against the permitted 10\%. Because the P2 calibration set contains generator degradations, it is harder than under P1, and the certified coverage separates the methods clearly. With a global threshold RAIN-2's score $\kappa$ certifies 44.6\% of exchangeable inputs, compared with 36.4\% for feature gating, 16.2\% for confidence gating and 2.0\% for early exiting. Only the static network, with nearly three times the computation, certifies more (69.1\%).
+
+Under unseen corruptions the picture is mixed, and we report it as such. Stratification lowers the share of unseen-corruption sets whose selective risk exceeds $\alpha$ for the static network (58\% to 39\%), for feature gating (39\% to 19\%) and for confidence gating (25\% to 14\%), and it lowers the mean unseen risk for every method that certifies non-trivial coverage with a global threshold (early exit certifies almost none, so its global risk is trivially zero). For RAIN-2's own score it does not reduce violations (39\% to 42\%). The likely reason is that $\kappa$ already contains $\pi_{\mathrm u}$, which is strongly tied to the drift cue that defines the strata, so stratifying by drift adds little information to it. Stratification also costs coverage on exchangeable data for every method, because each stratum must be certified with a third of the calibration samples at a three-times-stricter level. No method keeps its guarantee on every unseen corruption, which is consistent with the last paragraph of Section~\ref{sec:strat}: corruptions that change the risk \emph{within} a drift stratum are outside the scope of Proposition~3.
+
+
+
+\begin{table}[t]
+\caption{Selective prediction at $\alpha{=}0.05$, $\delta{=}0.1$ (Protocol P2). Viol.\ ex.: share of 600 exchangeable splits with test risk $>\alpha$ (must be $\le$10\%). Cov.\ ex.: certified coverage. Shift viol.: share of (test set, seed) pairs with selective risk $>\alpha$ when the calibrated thresholds are applied unchanged (seen: 6 sets $\times$ 3 seeds; unseen: 12 sets $\times$ 3 seeds). Shapes cov.: share of far-OOD images accepted (lower is better)}\label{tab:strat}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}llccccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Exchangeable} & Seen & \multicolumn{3}{c}{Unseen corruptions} & OOD\\
+Score & Type & Viol.\ (\%) & Cov.\ (\%) & Shift viol.\ (\%) & Risk (\%) & Cov.\ (\%) & Shift viol.\ (\%) & Shapes cov.\ (\%)\\
+\midrule
+\TabStrat
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/stratified_violations.pdf}
+\caption{Share of unseen-corruption test sets (12 sets $\times$ 3 seeds) whose selective risk exceeds $\alpha{=}0.05$ under one global threshold and under drift-stratified thresholds. Early exit certifies almost no coverage with a global threshold, hence its zero}
+\label{fig:strat}
+\end{figure}
+
+\paragraph*{Does another stratifier help RAIN-2?} The drift stratifier cannot help RAIN-2 much because $\kappa$ already contains $\pi_{\mathrm u}$, which depends on drift. We therefore tested two stratifiers that carry information $\kappa$ does not summarise in the same way, both with boundaries fixed on the policy split: tertiles of the first principal component of the four image-level quality cues, and a $2{\times}2$ drift-by-quality partition (Table~\ref{tab:stratsens}). We report this sensitivity analysis in full because the second and third stratifiers were added after the first result was known. For RAIN-2, quality strata reduce unseen violations from 39\% to 36\% and seen-corruption violations from 22\% to 0\%, and the joint partition reduces unseen violations to 33\% and the mean unseen risk from 16.3\% to 12.6\%. These gains are paid for in coverage: the certified exchangeable coverage falls from 44.6\% to 15.8\% and 12.0\%. The same trade-off appears for every method, and no stratifier restores the guarantee on unseen corruptions for any of them. We conclude that stratification is a useful lever between coverage and robustness of the guarantee, not a solution to shift, and we present it as such.
+
+\begin{table}[t]
+\caption{Sensitivity of stratified risk control to the stratifying variable ($\alpha{=}0.05$, $\delta{=}0.1$, Protocol P2, three seeds). Columns as in Table~\ref{tab:strat}. All strata boundaries are fixed on the policy split}\label{tab:stratsens}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}llcccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Exchangeable} & Seen & \multicolumn{3}{c}{Unseen corruptions}\\
+Score & Stratifier & Viol.\ (\%) & Cov.\ (\%) & Shift viol.\ (\%) & Shift viol.\ (\%) & Risk (\%) & Cov.\ (\%)\\
+\midrule
+\TabStratSens
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\subsection{Out-of-Distribution Inputs}\label{sec:res-ood}
+Table~\ref{tab:ood} reports AUROC for separating clean test digits from the two OOD sets with each method's selection score. Near-OOD clutter is easy for everyone ($>99\%$). Far-OOD shapes are not: every dynamic method falls well below the static network (RAIN 74.6\%, confidence-gated 71.5\%, early exit 68.0\%, static 94.4\%). Skipped computation removes much of the evidence that separates shapes from digits, and the drift cue, measured after only two blocks, does not recover it.
+
+\begin{table}[t]
+\caption{OOD detection AUROC (\%) of the selection score and AURC (\%, lower is better) averaged over all corruptions (mean$\pm$std)}\label{tab:ood}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & Shapes & Clutter & AURC corr.\\
+\midrule
+\TabOOD
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\subsection{Latency and a Width-Scaling Timing Model}\label{sec:res-lat}
+Table~\ref{tab:lat} reports batch-one, single-thread CPU latency (seed 1, 300 inputs per set) with real block skipping, weight slicing and row gathering. MAC savings do \emph{not} turn into wall-clock savings for RAIN at this scale: it needs 1.45\,ms per image against 0.96\,ms for the static network. The cue extractor alone costs 0.46\,ms, and the probe's small convolutions add interpreter overhead of similar size. The whole network executes only 12\,M MACs, so fixed per-call costs dominate. Early exit, which has no cue extraction, is the fastest method on clean inputs (0.46\,ms) but loses that advantage under noise (0.88\,ms). The overhead is fixed, whereas block cost grows with width, so we built a \emph{width-scaling timing model} (Table~\ref{tab:scale}). It is a projection, not a measurement of trained wide networks: RAIN-2's execution plans (depth gates, widths, spatial masks, abstentions) and its trained probe come from real seed-0 test inputs, but the backbone at each width $C$ has random, untrained weights, and no network was trained at $C>24$. Run time does not depend on weight values, so the model times exactly the operations a trained network with the same plans would execute; it cannot tell whether a trained wide network would choose the same plans. Under this model RAIN-2 is slower than the static network at $C{=}24$, breaks even near $C{=}64$, and is projected to be $1.88\times$ faster on clean inputs and $2.28\times$ faster on unseen corruptions at $C{=}256$, where early abstention also skips the gated blocks. These are single-thread NumPy timings on one CPU; GPU behaviour, where sparse execution is harder to exploit, remains untested.
+
+
+
+\begin{table}[t]
+\caption{Batch-one CPU latency (ms per image, single thread, NumPy)}\label{tab:lat}
+\centering\footnotesize
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & Clean & Noise s5 & Occlusion s5\\
+\midrule
+\TabLat
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+\caption{Width-scaling timing model: batch-one CPU time (ms per image) of the static network and RAIN-2 as the channel width $C$ grows. Execution plans and probe are real (seed 0; 200 clean and 200 unseen-corruption inputs at severity 5); backbone weights at each $C$ are random and untrained. Projected, not measured on trained wide networks}\label{tab:scale}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Clean} & \multicolumn{3}{c}{Unseen, severity 5}\\
+$C$ & Static & RAIN-2 & Speed-up & Static & RAIN-2 & Speed-up\\
+\midrule
+\TabScale
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}

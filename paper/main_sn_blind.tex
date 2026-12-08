@@ -1,0 +1,53 @@
+%% Neural Computing and Applications (Springer Nature) -- compile with the official sn-jnl class
+%% (Springer Nature LaTeX template, reference style sn-basic: numbered citations).
+\documentclass[pdflatex,sn-basic]{sn-jnl}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{pifont}
+\usepackage{url}
+\usepackage{adjustbox}
+\input{numbers.tex}
+\input{tables_auto.tex}
+\input{tables_v2.tex}
+
+\begin{document}
+
+\title{Reliability Fields for Risk Controlled Adaptive Inference}
+
+\abstract{Dynamic networks decide how much to compute from signals that do not say whether more computation will change the answer, so under distribution shift unfixable inputs still receive the full budget. We model the decision after a short trunk as a choice among answering cheaply, computing fully and abstaining, and show that the optimal choice depends on a three-regime posterior that no single confidence score represents. The proposed method, RAIN, estimates this posterior and a spatial demand map from quality, uncertainty and drift cues, which drive joint depth, width and spatial gates. A procedural degradation generator with a family-invariant regime objective teaches abstention that transfers to degradation families never seen in training. Over three seeds in a controlled sandbox, early abstention on four unseen corruption families rose from 0.8\% to 20.8\%, and 89\% of rejected inputs would have been misclassified. At matched computation on unseen corruptions RAIN was 4.6 points more accurate than early exiting in every seed. A timing model with real execution plans and untrained wide backbones projects 2.3-fold lower central processing unit (CPU) latency than a static network at width 256. A stratum-wise Learn-then-Test guarantee held on exchangeable data; under unseen shift, stratification traded coverage for fewer violations but restored the guarantee for no method.}
+
+\keywords{Dynamic neural networks, adaptive inference, selective prediction, distribution-free risk control, domain generalisation, distribution shift}
+
+\maketitle
+
+\input{sn/sec_intro.tex}
+\input{sn/sec_related.tex}
+\input{sn/sec_method.tex}
+\input{sn/sec_setup.tex}
+\input{sn/sec_results.tex}
+\input{sn/sec_discussion.tex}
+
+\backmatter
+\section*{Statements and Declarations}
+
+\begin{itemize}
+\item \textbf{Competing interests:} The authors have no competing interests to declare that are relevant to the content of this article.
+\item \textbf{Funding:} No funds, grants, or other support were received for this work.
+\item \textbf{Ethics approval and consent to participate:} Not applicable. The study uses no human or animal subjects and no personal data.
+\item \textbf{Consent for publication:} Not applicable.
+\item \textbf{Data availability:} No external dataset is used. The CD-24 testbed, its corruption suite and both OOD sets are generated deterministically from the 1{,}797 handwritten digits distributed with scikit-learn; the generator code and seeds, and all experiment outputs (per-seed logs, trained weights and per-sample predictions), are archived with the code release~\cite{rain2026code}.
+\item \textbf{Code availability:} The complete implementation (autodiff engine, testbed and degradation generator, training, evaluation, risk control, latency benchmarks and the scripts that produce every table and figure) is publicly available under the MIT license; the repository link and the archive DOI are withheld here for double-blind review and are given on the title page.
+\item \textbf{Use of large language models:} Claude Opus 5.5 (Anthropic) was used to implement and run the experimental code, generate tables and figures from the logged results, and draft the text, as documented in Section~\ref{sec:setup}. The authors reviewed and edited all content and take full responsibility for it.
+\item \textbf{Author contributions:} Withheld for double-blind review; given on the title page.
+\end{itemize}
+
+\input{refs_main_sn_blind.tex}
+
+\end{document}

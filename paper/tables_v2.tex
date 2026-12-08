@@ -1,0 +1,53 @@
+\newcommand{\TabAbst}{%
+v1 (seen corruptions only) & 0.0 & 37.9 & 0.0 & 0.0 & 0.0 & 3.2 & 0.0 & 0.8 & 0.0 & 0.0\\
+Generator, no invariance & 0.0 & 24.7 & 8.3 & 40.1 & 0.0 & 10.8 & 6.0 & 14.2 & 48.3 & 4.0\\
+RAIN-2 (generator + invariance) & 0.0 & 14.1 & 6.3 & 68.7 & 0.0 & 4.1 & 10.4 & 20.8 & 53.5 & 3.7\\}
+\newcommand{\TabPtwo}{%
+Confidence-gated & 87.7$\pm$2.1 & 33.6 & 52.7$\pm$1.8 & 33.8 & +4.03 [+3.3,+4.8] & +4.19 [+3.4,+4.8]\\
+Feature-gated & 89.2$\pm$2.2 & 31.6 & 54.9$\pm$2.0 & 31.6 & +2.57 [+2.1,+3.2] & +2.01 [+1.5,+3.0]\\
+RAIN, no invariance & 91.6$\pm$1.7 & 36.0 & 57.1$\pm$1.4 & 37.0 & +0.17 [-0.2,+0.4] & -0.20 [-0.5,-0.0]\\
+RAIN-2 w/o spatial gating & 88.2$\pm$2.1 & 37.2 & 53.3$\pm$1.7 & 38.1 & +3.58 [+3.1,+4.3] & +3.57 [+3.2,+4.1]\\
+\textbf{RAIN-2} & 91.8$\pm$1.6 & 35.3 & 56.9$\pm$1.2 & 36.2 & -- & --\\}
+\newcommand{\TabStrat}{%
+Static full, MSP & global & 1.3 & 69.1 & 17 & 17.3 & 47.4 & 58 & 15.4\\
+ & stratified & 0.0 & 53.8 & 17 & 12.6 & 34.7 & 39 & 9.1\\
+\midrule
+Early exit $t{=}0.9$, MSP & global & 0.3 & 2.0 & 0 & 0.0 & 0.0 & 0 & 0.0\\
+ & stratified & 0.0 & 1.8 & 11 & 6.2 & 2.1 & 14 & 0.5\\
+\midrule
+Confidence-gated, MSP & global & 0.7 & 16.2 & 11 & 10.5 & 15.0 & 25 & 13.1\\
+ & stratified & 0.3 & 6.7 & 6 & 4.5 & 4.8 & 14 & 4.2\\
+\midrule
+Feature-gated, MSP & global & 0.5 & 36.4 & 22 & 15.1 & 25.3 & 39 & 21.8\\
+ & stratified & 0.2 & 13.4 & 17 & 7.3 & 12.4 & 19 & 11.4\\
+\midrule
+RAIN-2, MSP only & global & 0.3 & 43.1 & 28 & 18.7 & 31.8 & 50 & 25.3\\
+ & stratified & 0.2 & 14.4 & 17 & 17.6 & 14.0 & 42 & 14.0\\
+\midrule
+RAIN-2, $\kappa$ + early abstention & global & 0.3 & 44.6 & 22 & 16.3 & 28.3 & 39 & 25.4\\
+ & stratified & 0.2 & 23.7 & 17 & 15.6 & 18.2 & 42 & 15.8\\}
+\newcommand{\TabStratSens}{%
+Static full & none (global) & 1.3 & 69.1 & 17 & 58 & 17.3 & 47.4\\
+ & drift tertiles & 0.0 & 53.8 & 17 & 39 & 12.6 & 34.7\\
+ & quality tertiles & 0.0 & 50.6 & 17 & 42 & 11.5 & 35.8\\
+ & drift $\times$ quality & 0.2 & 38.8 & 11 & 39 & 12.2 & 28.6\\
+\midrule
+Confidence-gated & none (global) & 0.7 & 16.2 & 11 & 25 & 10.5 & 15.0\\
+ & drift tertiles & 0.3 & 6.7 & 6 & 14 & 4.5 & 4.8\\
+ & quality tertiles & 0.0 & 5.5 & 0 & 19 & 6.8 & 4.0\\
+ & drift $\times$ quality & 0.2 & 5.0 & 6 & 28 & 10.1 & 4.5\\
+\midrule
+Feature-gated & none (global) & 0.5 & 36.4 & 22 & 39 & 15.1 & 25.3\\
+ & drift tertiles & 0.2 & 13.4 & 17 & 19 & 7.3 & 12.4\\
+ & quality tertiles & 0.2 & 12.6 & 0 & 22 & 9.7 & 6.7\\
+ & drift $\times$ quality & 0.3 & 9.3 & 6 & 36 & 14.1 & 9.3\\
+\midrule
+RAIN-2 $\kappa$ & none (global) & 0.3 & 44.6 & 22 & 39 & 16.3 & 28.3\\
+ & drift tertiles & 0.2 & 23.7 & 17 & 42 & 15.6 & 18.2\\
+ & quality tertiles & 0.2 & 15.8 & 0 & 36 & 13.6 & 9.9\\
+ & drift $\times$ quality & 0.2 & 12.0 & 6 & 33 & 12.6 & 12.5\\}
+\newcommand{\TabScale}{%
+24 & 1.00 & 1.65 & 0.60$\times$ & 0.96 & 1.41 & 0.68$\times$\\
+64 & 2.81 & 2.51 & 1.12$\times$ & 3.32 & 3.42 & 0.97$\times$\\
+128 & 12.15 & 9.55 & 1.27$\times$ & 14.02 & 7.81 & 1.79$\times$\\
+256 & 37.10 & 19.72 & 1.88$\times$ & 39.53 & 17.35 & 2.28$\times$\\}

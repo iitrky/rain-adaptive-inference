@@ -1,0 +1,71 @@
+%% Neurocomputing (Elsevier) submission -- compile with the official elsarticle class.
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{pifont}
+\usepackage{url}
+\usepackage{lineno}
+\usepackage{adjustbox}
+\input{numbers.tex}
+\input{tables_auto.tex}
+\input{tables_v2.tex}
+\journal{Neurocomputing}
+
+\begin{document}
+\begin{frontmatter}
+\title{Reliability Fields for Risk Controlled Adaptive Inference}
+
+\author{Ramya Devi R}
+\ead{ramyadevir@saveetha.ac.in}
+\author{Anitha Julian}
+\ead{anithajulia@saveetha.ac.in}
+\author{G. Arul Dalton\corref{cor1}}
+\ead{aruldalton@saveetha.ac.in}
+\cortext[cor1]{Corresponding author: G. Arul Dalton.}
+\affiliation{organization={Department of Computer Science and Engineering, Saveetha Engineering College},
+            city={Chennai}, state={Tamil Nadu}, country={India}}
+
+\begin{abstract}
+Dynamic networks decide how much to compute from signals that do not say whether more computation will change the answer, so under distribution shift unfixable inputs still receive the full budget. We model the decision after a short trunk as a choice among answering cheaply, computing fully and abstaining, and show that the optimal choice depends on a three-regime posterior that no single confidence score represents. The proposed method, RAIN, estimates this posterior and a spatial demand map from quality, uncertainty and drift cues, which drive joint depth, width and spatial gates. A procedural degradation generator with a family-invariant regime objective teaches abstention that transfers to degradation families never seen in training. Over three seeds in a controlled sandbox, early abstention on four unseen corruption families rose from 0.8\% to 20.8\%, and 89\% of rejected inputs would have been misclassified. At matched computation on unseen corruptions RAIN was 4.6 points more accurate than early exiting in every seed. A timing model with real execution plans and untrained wide backbones projects 2.3-fold lower central processing unit (CPU) latency than a static network at width 256. A stratum-wise Learn-then-Test guarantee held on exchangeable data; under unseen shift, stratification traded coverage for fewer violations but restored the guarantee for no method.
+\end{abstract}
+
+\begin{keyword}
+Dynamic neural networks \sep adaptive inference \sep selective prediction \sep distribution-free risk control \sep domain generalisation \sep distribution shift
+\end{keyword}
+\end{frontmatter}
+
+\input{els/sec_intro.tex}
+\input{els/sec_related.tex}
+\input{els/sec_method.tex}
+\input{els/sec_setup.tex}
+\input{els/sec_results.tex}
+\input{els/sec_discussion.tex}
+
+\section*{CRediT authorship contribution statement}
+\textbf{Ramya Devi R:} Conceptualization, Methodology, Writing -- original draft. \textbf{Anitha Julian:} Methodology, Validation, Writing -- review \& editing, Supervision. \textbf{G. Arul Dalton:} Conceptualization, Software, Formal analysis, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Data availability}
+No external dataset is used. The CD-24 testbed, its corruption suite and both OOD sets are generated deterministically from the 1{,}797 handwritten digits distributed with scikit-learn; the generator code and the seeds are part of the supplementary code. The complete implementation (autodiff engine, testbed and degradation generator, training, evaluation, risk control, latency benchmarks and the scripts that produce every table and figure) is provided as supplementary material and is available at \url{https://github.com/iitrky/rain-adaptive-inference}; release v1.0.0 is archived on Zenodo with DOI 10.5281/zenodo.24988258 (\url{https://doi.org/10.5281/zenodo.24988258}).
+
+\section*{Acknowledgements}
+The authors thank P. Sankar for his valuable suggestions, technical discussions and support.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used Claude Opus 5.5 (Anthropic) in order to implement and run the experimental code, generate the tables and figures from the logged results, and draft the text of the manuscript. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article. The use of the tool in the research itself is described in Section~\ref{sec:setup}.
+
+\input{refs_els.tex}
+
+\end{document}

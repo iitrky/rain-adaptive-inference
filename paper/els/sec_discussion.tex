@@ -1,0 +1,15 @@
+%======================================================================
+\section{Discussion, Utility and Limitations}\label{sec:discussion}
+%======================================================================
+The evidence supports three claims. Reliability-conditioned gating spends a fixed budget better than confidence or feature gating, and better than early exiting at matched computation under shift, in every seed. Training the decision on a procedural degradation generator makes early abstention transfer to unseen degradation families, and the rejected inputs are mostly ones the network would get wrong. And a width-scaling timing model indicates that the fixed cost of the probe stops mattering once blocks are wide: at width 256 it projects RAIN-2 to run 1.9 to 2.3 times faster than the static network. This is a projection with untrained weights, not a measurement on a trained wide network.
+
+Four limits remain. CD-24 is a controlled sandbox; CIFAR-100-C, ImageNet-C and COCO were not run, and the width-scaling latency study is a timing model on CPU with untrained wide networks, not a measurement on trained wide networks or on GPU. Occlusion and far-OOD shapes are still rarely rejected; detecting occlusion would need a cue for missing structure that the generator does not provide without leaking the test family. The invariance penalty reduces variance but has no consistent effect on level. No stratifier restored the risk guarantee under unseen shift.
+
+The method fits settings where computation is metered in MACs or energy and a selective-risk guarantee is required on in-distribution data.
+
+%======================================================================
+\section{Conclusion}\label{sec:conclusion}
+%======================================================================
+We framed dynamic inference as a three-way decision taken after a short trunk: answer cheaply, compute fully, or abstain. Proposition~1 shows that the right action depends on the probability that computation changes the outcome, which a single confidence score cannot represent. RAIN estimates this probability through a reliability field that drives joint depth, width and spatial gates, and a procedural degradation generator with a family-invariant objective lets its early abstention reach degradation families that no learned component has seen.
+
+In a controlled sandbox with frozen supernets and identical test sets, abstention on unseen corruptions rose from 0.8\% to 20.8\% without loss of accuracy or computation. RAIN was more accurate than early exiting at matched computation under shift, and a timing model projects it to be faster than a static network once blocks are wide. Stratum-wise risk control held on exchangeable data, and its behaviour under shift showed a clear trade-off rather than a fix. The next steps are to run the protocol on CIFAR-100-C and ImageNet-C with full-size supernets on GPU, to add a missing-structure cue for occlusion, and to combine stratification with test-time density-ratio weighting.

@@ -1,0 +1,53 @@
+%======================================================================
+\section{Baselines and Experimental Setup}\label{sec:setup}
+%======================================================================
+\subsection{Sandbox Testbed}
+All experiments run in a CPU-only sandbox without a deep-learning framework; models, gradients and optimisers are implemented in NumPy, and every operator is verified against finite differences (relative error below $10^{-6}$). Because no external dataset could be downloaded, we built a controlled testbed, \emph{Cluttered-Digits-24} (CD-24), from the 1{,}797 handwritten $8{\times}8$ digits that ship with scikit-learn. Each $24{\times}24$ image contains one digit, rescaled by $1.25$--$1.75$, rotated by up to $\pm15^\circ$ and placed at a random position, on top of two to four clutter fragments cut from other digits and Gaussian sensor noise ($\sigma{=}0.03$). The digit's bounding box is recorded, which lets us check where spatial computation goes.
+
+Base digits are partitioned \emph{by identity} into four disjoint pools: A (50\%, supernet training, 12{,}000 renders), B (20\%, policy training, 6{,}000), C (10\%, calibration, 3{,}000) and D (20\%, test, 2{,}000). No glyph used in training appears in C or D.
+
+\paragraph*{Corruptions} Training uses only two corruption types, Gaussian noise and Gaussian blur, applied with probability $0.5$ at a random severity in $1..5$ to A, B and C. The test pool D is evaluated clean and under six types at severities 1, 3 and 5: the two \emph{seen} types and four \emph{unseen} ones (contrast reduction, occlusion by a uniform patch, impulse noise and pixelation). A copy of D with the training corruption distribution, D-aug, is exchangeable with C and is used to test Proposition~2.
+
+\paragraph*{Out-of-distribution sets} \emph{Shapes} (1{,}000 images of random discs, bars and lines) is far from the training distribution; \emph{Clutter} (1{,}000 images of digit fragments without a digit) is near it.
+
+\paragraph*{Protocol P2} For the experiments of Sections~\ref{sec:res-abst} and \ref{sec:res-risk}, the policy split B and the calibration split C are re-rendered from the same identity pools and passed through the procedural generator of Section~\ref{sec:fir} (25\% clean, 25\% seen corruption types, 50\% one or two generator operators). An exchangeable copy of the clean test renders, D-aug, goes through the same generator. The supernets and every test set are reused byte for byte, so P1 and P2 numbers are directly comparable. On the P2 policy split 16--18\% of samples are unrecoverable, against 11--13\% under P1, and the share ranges from 5--7\% for clean images to 33--38\% for illumination fields, which gives the regime head a wide range of failure mechanisms to learn from.
+
+\subsection{Backbone and Training Details}
+The backbone is a residual network with a stride-2 stem ($1{\to}24$ channels, $12{\times}12$ output) and $L{=}8$ basic blocks of two $3{\times}3$ convolutions with $C{=}24$ channels, followed by global average pooling and a linear head; auxiliary heads follow blocks 2, 4 and 6. The full network executes \FULLMAC~M multiply-accumulates (MACs). Table~\ref{tab:config} lists the training configuration. Stage~2 uses compute prices $\beta\in\{0.5,1,2,4\}$; the main comparisons use $\beta{=}1$ for every gated method. Risk control uses $\alpha{=}0.05$, $\delta{=}0.1$ and the fixed 101-point grid. All results are mean $\pm$ standard deviation over \NSEEDS~seeds; each seed redraws the identity split, the renders, the corruptions and all initialisations.
+
+\begin{table}[t]
+\caption{Training configuration}\label{tab:config}
+\centering\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Item & Value\\
+\midrule
+Implementation & NumPy, reverse-mode autodiff (ours), CPU\\
+Optimiser & Adam, cosine schedule, weight decay $10^{-4}$ (stage 1)\\
+Stage 1 & 20 epochs, lr $2{\times}10^{-3}$, batch 128\\
+Stage 2 & 10 epochs, lr $3{\times}10^{-3}$, batch 128, frozen supernet\\
+Temperature $\tau$ & annealed $1.0\to0.2$ (geometric)\\
+Probe & 2 conv layers, 12 channels, \PROBEPARAMS~parameters\\
+Policy & MLP $3\to32\to(6+24)$\\
+Loss weights & $\eta=0.3$, $\xi=1$ (P2), gate entropy $0.01$, $\beta\in\{0.5,1,2,4\}$\\
+Risk control & $\alpha{=}0.05$, $\delta{=}0.1$, LTT + Bonferroni; 3 drift strata (P2)\\
+Seeds & \SEEDLIST\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{Use of AI tools in the research process} The experimental code (the NumPy autodiff engine, testbed and degradation generator, training, evaluation, risk-control analysis, latency benchmarks and the scripts that build every table and figure) was written and executed with the assistance of Claude Opus 5.5, a large language model developed by Anthropic, working under the authors' direction in a cloud sandbox. Every number in this paper is produced by that code from the logged experiment outputs, and the tables are generated programmatically from the result files, so each value can be regenerated from the released code. No AI tool generated or altered data, results or figure content beyond plotting the computed values.
+
+\subsection{Baselines}
+All gated baselines share the frozen supernet, the stage-2 schedule and the compute proxy~\eqref{eq:proxy}; they differ only in what the policy sees.
+\begin{itemize}
+\item \textbf{Static full}: the backbone trained without random configurations (upper reference).
+\item \textbf{Static sub-networks}: eight fixed (depth, width) configurations of the supernet, in the spirit of once-for-all sub-network selection; they trace the static accuracy--compute frontier.
+\item \textbf{Early exit (MSP)}: BranchyNet/MSDNet-style exiting~\cite{teerapittayanon2016branchynet,huang2018multi} at blocks 2, 4, 6, 8 when the maximum softmax probability exceeds $t\in\{0.5,\dots,0.99\}$.
+\item \textbf{Confidence-gated}: depth and width gates driven by the confidence and entropy of the trunk classifier, the signal used by confidence-based skipping.
+\item \textbf{Feature-gated}: depth, width and spatial gates driven by pooled and per-position trunk features, as in ConvNet-AIG, DynConv and dual gating~\cite{veit2018convolutional,verelst2020dynamic,li2021dynamic}.
+\end{itemize}
+Mixture-of-experts routing and NAS-based baselines were not reimplemented; at this scale they would not be faithful to the published systems.
+
+\subsection{Metrics}
+Top-1 accuracy; executed MACs as a percentage of the full network (Eq.~\eqref{eq:cost}, including probe and cue overhead); expected calibration error (15 bins); \emph{compute response}, the ratio of mean MACs on corrupted inputs to mean MACs on clean inputs; Spearman correlation between $\pi_{\mathrm e}$ and MACs; selective risk and coverage; the guarantee-violation rate over 200 random half-splits of C$\cup$D-aug; area under the risk--coverage curve (AURC); OOD AUROC of the selection score; and batch-one single-thread CPU latency with genuine skipping, weight slicing and row gathering.

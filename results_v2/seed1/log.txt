@@ -1,0 +1,137 @@
+v2 splits {'B': [1510, 1430, 623, 596, 608, 626, 607], 'C': [768, 786, 305, 294, 291, 290, 266]}
+precomputed 47s
+static/early-exit done 198s
+regime counts B (easy/rec/unrec): [4059, 988, 953] | unrec share by family: [0.054, 0.176, 0.169, 0.159, 0.212, 0.144, 0.329]
+== policy rain2_lam0.5
+  policy[rain] ep0 tau 1.00 acc 0.787 cost 0.319
+  policy[rain] ep1 tau 0.82 acc 0.790 cost 0.096
+  policy[rain] ep2 tau 0.67 acc 0.796 cost 0.096
+  policy[rain] ep3 tau 0.55 acc 0.798 cost 0.090
+  policy[rain] ep4 tau 0.45 acc 0.798 cost 0.095
+  policy[rain] ep5 tau 0.37 acc 0.799 cost 0.092
+  policy[rain] ep6 tau 0.30 acc 0.798 cost 0.094
+  policy[rain] ep7 tau 0.24 acc 0.800 cost 0.090
+  policy[rain] ep8 tau 0.20 acc 0.798 cost 0.091
+  policy[rain] ep9 tau 0.20 acc 0.797 cost 0.091
+   clean acc 0.9420 MMAC 4.59 (484s)
+== policy conf_lam0.5
+  policy[conf] ep0 tau 1.00 acc 0.800 cost 0.566
+  policy[conf] ep1 tau 0.82 acc 0.781 cost 0.284
+  policy[conf] ep2 tau 0.67 acc 0.771 cost 0.193
+  policy[conf] ep3 tau 0.55 acc 0.775 cost 0.203
+  policy[conf] ep4 tau 0.45 acc 0.775 cost 0.218
+  policy[conf] ep5 tau 0.37 acc 0.777 cost 0.216
+  policy[conf] ep6 tau 0.30 acc 0.779 cost 0.214
+  policy[conf] ep7 tau 0.24 acc 0.778 cost 0.216
+  policy[conf] ep8 tau 0.20 acc 0.777 cost 0.217
+  policy[conf] ep9 tau 0.20 acc 0.775 cost 0.218
+   clean acc 0.9230 MMAC 4.92 (724s)
+== policy feat_lam0.5
+  policy[feat] ep0 tau 1.00 acc 0.781 cost 0.268
+  policy[feat] ep1 tau 0.82 acc 0.784 cost 0.189
+  policy[feat] ep2 tau 0.67 acc 0.780 cost 0.173
+  policy[feat] ep3 tau 0.55 acc 0.785 cost 0.159
+  policy[feat] ep4 tau 0.45 acc 0.782 cost 0.129
+  policy[feat] ep5 tau 0.37 acc 0.782 cost 0.113
+  policy[feat] ep6 tau 0.30 acc 0.785 cost 0.109
+  policy[feat] ep7 tau 0.24 acc 0.786 cost 0.101
+  policy[feat] ep8 tau 0.20 acc 0.783 cost 0.098
+  policy[feat] ep9 tau 0.20 acc 0.786 cost 0.098
+   clean acc 0.9195 MMAC 3.69 (969s)
+== policy rain2_lam1.0
+  policy[rain] ep0 tau 1.00 acc 0.780 cost 0.241
+  policy[rain] ep1 tau 0.82 acc 0.786 cost 0.068
+  policy[rain] ep2 tau 0.67 acc 0.791 cost 0.065
+  policy[rain] ep3 tau 0.55 acc 0.790 cost 0.067
+  policy[rain] ep4 tau 0.45 acc 0.791 cost 0.063
+  policy[rain] ep5 tau 0.37 acc 0.788 cost 0.062
+  policy[rain] ep6 tau 0.30 acc 0.791 cost 0.059
+  policy[rain] ep7 tau 0.24 acc 0.791 cost 0.060
+  policy[rain] ep8 tau 0.20 acc 0.794 cost 0.060
+  policy[rain] ep9 tau 0.20 acc 0.795 cost 0.060
+   clean acc 0.9345 MMAC 4.24 (1231s)
+== policy conf_lam1.0
+  policy[conf] ep0 tau 1.00 acc 0.797 cost 0.540
+  policy[conf] ep1 tau 0.82 acc 0.769 cost 0.200
+  policy[conf] ep2 tau 0.67 acc 0.754 cost 0.110
+  policy[conf] ep3 tau 0.55 acc 0.760 cost 0.123
+  policy[conf] ep4 tau 0.45 acc 0.755 cost 0.121
+  policy[conf] ep5 tau 0.37 acc 0.757 cost 0.124
+  policy[conf] ep6 tau 0.30 acc 0.758 cost 0.125
+  policy[conf] ep7 tau 0.24 acc 0.757 cost 0.125
+  policy[conf] ep8 tau 0.20 acc 0.760 cost 0.127
+  policy[conf] ep9 tau 0.20 acc 0.757 cost 0.126
+   clean acc 0.9010 MMAC 4.14 (1450s)
+== policy feat_lam1.0
+  policy[feat] ep0 tau 1.00 acc 0.770 cost 0.211
+  policy[feat] ep1 tau 0.82 acc 0.766 cost 0.124
+  policy[feat] ep2 tau 0.67 acc 0.769 cost 0.096
+  policy[feat] ep3 tau 0.55 acc 0.771 cost 0.084
+  policy[feat] ep4 tau 0.45 acc 0.772 cost 0.072
+  policy[feat] ep5 tau 0.37 acc 0.778 cost 0.067
+  policy[feat] ep6 tau 0.30 acc 0.779 cost 0.058
+  policy[feat] ep7 tau 0.24 acc 0.778 cost 0.055
+  policy[feat] ep8 tau 0.20 acc 0.778 cost 0.054
+  policy[feat] ep9 tau 0.20 acc 0.777 cost 0.052
+   clean acc 0.9130 MMAC 3.56 (1692s)
+== policy rain2_lam2.0
+  policy[rain] ep0 tau 1.00 acc 0.750 cost 0.172
+  policy[rain] ep1 tau 0.82 acc 0.781 cost 0.048
+  policy[rain] ep2 tau 0.67 acc 0.782 cost 0.042
+  policy[rain] ep3 tau 0.55 acc 0.782 cost 0.040
+  policy[rain] ep4 tau 0.45 acc 0.782 cost 0.039
+  policy[rain] ep5 tau 0.37 acc 0.782 cost 0.038
+  policy[rain] ep6 tau 0.30 acc 0.787 cost 0.038
+  policy[rain] ep7 tau 0.24 acc 0.784 cost 0.038
+  policy[rain] ep8 tau 0.20 acc 0.781 cost 0.036
+  policy[rain] ep9 tau 0.20 acc 0.783 cost 0.036
+   clean acc 0.9275 MMAC 3.86 (1958s)
+== policy conf_lam2.0
+  policy[conf] ep0 tau 1.00 acc 0.797 cost 0.545
+  policy[conf] ep1 tau 0.82 acc 0.766 cost 0.195
+  policy[conf] ep2 tau 0.67 acc 0.731 cost 0.057
+  policy[conf] ep3 tau 0.55 acc 0.724 cost 0.049
+  policy[conf] ep4 tau 0.45 acc 0.729 cost 0.053
+  policy[conf] ep5 tau 0.37 acc 0.733 cost 0.058
+  policy[conf] ep6 tau 0.30 acc 0.724 cost 0.057
+  policy[conf] ep7 tau 0.24 acc 0.728 cost 0.055
+  policy[conf] ep8 tau 0.20 acc 0.724 cost 0.055
+  policy[conf] ep9 tau 0.20 acc 0.722 cost 0.055
+   clean acc 0.8195 MMAC 3.02 (2188s)
+== policy feat_lam2.0
+  policy[feat] ep0 tau 1.00 acc 0.745 cost 0.153
+  policy[feat] ep1 tau 0.82 acc 0.727 cost 0.049
+  policy[feat] ep2 tau 0.67 acc 0.735 cost 0.053
+  policy[feat] ep3 tau 0.55 acc 0.743 cost 0.048
+  policy[feat] ep4 tau 0.45 acc 0.753 cost 0.044
+  policy[feat] ep5 tau 0.37 acc 0.756 cost 0.038
+  policy[feat] ep6 tau 0.30 acc 0.759 cost 0.031
+  policy[feat] ep7 tau 0.24 acc 0.759 cost 0.029
+  policy[feat] ep8 tau 0.20 acc 0.757 cost 0.028
+  policy[feat] ep9 tau 0.20 acc 0.760 cost 0.028
+   clean acc 0.8985 MMAC 3.31 (2425s)
+== policy rain_novrex_lam1.0
+  policy[rain] ep0 tau 1.00 acc 0.788 cost 0.320
+  policy[rain] ep1 tau 0.82 acc 0.783 cost 0.073
+  policy[rain] ep2 tau 0.67 acc 0.787 cost 0.065
+  policy[rain] ep3 tau 0.55 acc 0.788 cost 0.065
+  policy[rain] ep4 tau 0.45 acc 0.791 cost 0.064
+  policy[rain] ep5 tau 0.37 acc 0.791 cost 0.062
+  policy[rain] ep6 tau 0.30 acc 0.793 cost 0.062
+  policy[rain] ep7 tau 0.24 acc 0.792 cost 0.061
+  policy[rain] ep8 tau 0.20 acc 0.794 cost 0.061
+  policy[rain] ep9 tau 0.20 acc 0.791 cost 0.060
+   clean acc 0.9315 MMAC 4.15 (2674s)
+== policy rain2_nospatial_lam1.0
+  policy[rain] ep0 tau 1.00 acc 0.797 cost 0.557
+  policy[rain] ep1 tau 0.82 acc 0.773 cost 0.228
+  policy[rain] ep2 tau 0.67 acc 0.753 cost 0.107
+  policy[rain] ep3 tau 0.55 acc 0.753 cost 0.109
+  policy[rain] ep4 tau 0.45 acc 0.758 cost 0.116
+  policy[rain] ep5 tau 0.37 acc 0.760 cost 0.123
+  policy[rain] ep6 tau 0.30 acc 0.760 cost 0.126
+  policy[rain] ep7 tau 0.24 acc 0.755 cost 0.126
+  policy[rain] ep8 tau 0.20 acc 0.754 cost 0.126
+  policy[rain] ep9 tau 0.20 acc 0.758 cost 0.126
+   clean acc 0.9010 MMAC 4.51 (2938s)
+DONE 2938s

@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "RAIN: Reliability Fields for Risk Controlled Adaptive Inference (code)"
+authors:
+  - family-names: "R"
+    given-names: "Ramya Devi"
+    orcid: "https://orcid.org/0000-0002-0734-5402"
+  - family-names: "Julian"
+    given-names: "Anitha"
+    orcid: "https://orcid.org/0000-0002-8684-6220"
+  - family-names: "Dalton"
+    given-names: "G. Arul"
+    orcid: "https://orcid.org/0000-0002-5981-7176"
+license: MIT
+version: "v1.0.0"
+doi: "10.5281/zenodo.24988258"
+repository-code: "https://github.com/iitrky/rain-adaptive-inference"
+preferred-citation:
+  type: article
+  title: "Reliability Fields for Risk Controlled Adaptive Inference"
+  authors:
+    - family-names: "R"
+      given-names: "Ramya Devi"
+    - family-names: "Julian"
+      given-names: "Anitha"
+    - family-names: "Dalton"
+      given-names: "G. Arul"
+  journal: "Neural Computing and Applications (submitted)"
+  year: 2026

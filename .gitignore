@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+# decompressed per-sample outputs and training checkpoints (recreated by the scripts)
+results*/seed*/per_sample.pkl
+results*/seed*/ckpt.pkl
+*.out
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.pdf
+paper/*.synctex.gz
